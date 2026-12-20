@@ -1,19 +1,44 @@
-# OpenShelf: open-source desktop apps
+# OpenShelf
 
-Find and compare open-source apps for **Windows, macOS, and Linux**. OpenShelf is a searchable directory of apps from GitHub. It shows signals like recent releases, maintenance activity, and available checksums, then links you to the original project for downloads.
+**Find and compare open-source desktop apps for Windows, macOS and Linux.**
 
-**[Browse apps](https://openshelf.live/browse)** · **[See the OBS Studio listing](https://openshelf.live/app/obs-studio)** · **[How app scores work](https://openshelf.live/trust)**
+🌐 **Live site:** [openshelf.live](https://openshelf.live) · [Browse apps](https://openshelf.live/browse) · [Example listing: OBS Studio](https://openshelf.live/app/obs-studio) · [How scores work](https://openshelf.live/trust)
+
+OpenShelf is a searchable directory of open-source apps found on GitHub. For each app it shows signals such as recent releases, maintenance activity and published checksums, then links to the original project for the download. OpenShelf never rehosts installers.
+
+---
+
+## Features
+
+- **Discover**: search by name or browse the catalog and curated collections.
+- **Compare**: look up open-source alternatives to well-known paid software (for example, [alternatives to Photoshop](https://openshelf.live/alternatives/photoshop)).
+- **Evaluate**: each score shows the signals behind it. A score is a guide only. It is not a security audit or a guarantee.
+- **Download upstream**: every download link goes to the app's official project page.
 
 ## How it works
 
-- **Discover:** Search for a desktop app or browse the catalog.
-- **Evaluate:** See the signals behind each score. A score is not a security audit or a guarantee.
-- **Download upstream:** Follow the link to the original project. OpenShelf does not rehost installers.
+| Part | What it does |
+|---|---|
+| `crawler/` | Collects app data from GitHub and package directories |
+| `seed/` | The starting list of apps the crawler tracks |
+| `site/` | The static front end (search, listings, collections) |
+| `hosting/` | Vercel configuration and the server-side page renderer |
+| `.github/workflows/` | Rebuilds the catalog every day and deploys the site |
 
-## Help improve the catalog
+The catalog refreshes daily and is served through GitHub Pages and Vercel. The [maintainer guide](docs/maintainer-guide.md) covers the crawler, scoring, deployment and local setup.
 
-**[Try the five-minute contributor task](https://github.com/gbrlmartinlopez-08080808/Openshelf/issues/1).** Pick an app you know, check where its download link leads, and tell us what was missing or confusing. No installation required. Missing apps, broken links, and misleading scores are all useful reports.
+## Contributing
 
-## For developers
+Feedback is welcome. The quickest way to help is the **[five-minute contributor task](https://github.com/gbrlmartinlopez-08080808/Openshelf/issues/1)**: pick an app you know, check where its download link leads, and report anything missing or confusing. Missing apps, broken links and misleading scores are all useful [issues](https://github.com/gbrlmartinlopez-08080808/Openshelf/issues).
 
-The catalog is built from GitHub and package directories, refreshed daily, and served by GitHub Pages and Vercel. See the [maintainer guide](docs/maintainer-guide.md) for the crawler, scoring, deployment, and local setup.
+## Development notes
+
+I designed and directed this project. Parts of the code were written with the help of AI coding assistants (Claude), and those commits show "Claude" as a co-author. I reviewed, tested and deployed all of the code.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+## Author
+
+**Gabriel** · [@gbrlmartinlopez-08080808](https://github.com/gbrlmartinlopez-08080808)
