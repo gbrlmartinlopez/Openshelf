@@ -29,7 +29,7 @@ The catalog refreshes daily and is served through GitHub Pages and Vercel. The [
 
 ## Contributing
 
-Feedback is welcome. The quickest way to help is the **[five-minute contributor task](https://github.com/gbrlmartinlopez-08080808/Openshelf/issues/1)**: pick an app you know, check where its download link leads, and report anything missing or confusing. Missing apps, broken links and misleading scores are all useful [issues](https://github.com/gbrlmartinlopez-08080808/Openshelf/issues).
+Feedback is welcome. The quickest way to help is the **[five-minute contributor task](https://github.com/gbrlmartinlopez/Openshelf/issues/1)**: pick an app you know, check where its download link leads, and report anything missing or confusing. Missing apps, broken links and misleading scores are all useful [issues](https://github.com/gbrlmartinlopez/Openshelf/issues).
 
 ## Development notes
 
@@ -41,4 +41,4 @@ Released under the [MIT License](LICENSE).
 
 ## Author
 
-**Gabriel** · [@gbrlmartinlopez-08080808](https://github.com/gbrlmartinlopez-08080808)
+**Gabriel** · [@gbrlmartinlopez](https://github.com/gbrlmartinlopez)
