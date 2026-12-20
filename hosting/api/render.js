@@ -10,6 +10,11 @@ const SITE = (process.env.OPENSHELF_SITE_URL || "https://openshelf.live").replac
 // Where the catalog files live: the gh-pages branch of the GitHub repo, served by GitHub Pages
 // and refreshed daily by .github/workflows/update.yml. Override with OPENSHELF_DATA_URL in Vercel.
 const DATA = (process.env.OPENSHELF_DATA_URL || "https://gbrlmartinlopez.github.io/Openshelf/data/").replace(/\/?$/, "/");
+// Static build (hosting/prerender.js): read the catalog from a local folder, and let the
+// browser load shell.json from the same site ("/data/").
+const DATA_DIR = process.env.OPENSHELF_DATA_DIR || "";
+const PUBLIC_DATA = process.env.OPENSHELF_PUBLIC_DATA_URL || DATA;
+const readLocal = (p) => require("fs").promises.readFile(require("path").join(DATA_DIR, p));
 const SB = { url: "https://ojynxqftqaaeiuphctqr.supabase.co", key: "sb_publishable_7DXcXfhLrA1r_3cgp09fpg__UwAtbty" };
 const INDEXNOW_KEY = "d952b9ba8d3d293c2d3ecc25c0cf604d";
 
@@ -21,6 +26,7 @@ async function cached(key, ttl, fn) {
   catch (e) { if (c) return c.v; throw e; }
 }
 const getJSON = (p, ttl = 30 * 60e3) => cached(p, ttl, async () => {
+  if (DATA_DIR) return JSON.parse(await readLocal(p));
   const r = await fetch(DATA + p);
   if (!r.ok) throw new Error(p + " " + r.status);
   return r.json();
@@ -171,12 +177,12 @@ ${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(
 #ssr{max-width:820px;margin:0 auto;padding:90px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}#ssr h1{font:400 34px/1.12 "Space Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.04em;margin:8px 0 14px}#ssr h2{font:400 21px "Space Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.03em;margin:30px 0 8px}#ssr h3{font-size:16px;margin:18px 0 4px}#ssr a{color:#161615}#ssr small{color:#8a887f}#ssr nav{font-size:13px;color:#8a887f}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-<script defer src="/_vercel/insights/script.js"></script>
+${process.env.VERCEL ? '<script defer src="/_vercel/insights/script.js"></script>' : ""}
 </head>
 <body>
 <main id="ssr">${body}</main>
 <script>
-window.OPENSHELF = { paths: true, data: ${JSON.stringify(DATA)}, supabase: ${JSON.stringify(SB)} };
+window.OPENSHELF = { paths: true, data: ${JSON.stringify(PUBLIC_DATA)}, supabase: ${JSON.stringify(SB)} };
 fetch(OPENSHELF.data + "shell.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (s) {
   var t = document.createElement("template"); t.innerHTML = s.page;
   var ti = t.content.querySelector("title"); if (ti) ti.remove();
@@ -441,6 +447,7 @@ async function icon(id) {
 }
 async function ogImage() {
   return cached("og", 6 * 3600e3, async () => {
+    if (DATA_DIR) return readLocal("og.png");
     const r = await fetch(DATA + "og.png");
     if (!r.ok) throw new Error("og " + r.status);
     return Buffer.from(await r.arrayBuffer());
@@ -478,3 +485,5 @@ module.exports = async (req, res) => {
   }
 };
 var m;
+// Used by hosting/prerender.js to write the whole site as static files.
+Object.assign(module.exports, { render, sitemap, feed, newFeed, llms, icon, ogImage, catalog, COLLECTIONS, INDEXNOW_KEY, SITE, pairKey });

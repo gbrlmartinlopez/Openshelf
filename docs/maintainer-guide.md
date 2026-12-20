@@ -41,12 +41,13 @@ Levels: High 75+, Good 60+, Use caution 42+, Low below 42. Archived projects are
 
 | Part | Where | Cost |
 |---|---|---|
-| Page renderer (`hosting/api/render.js`) and routing (`hosting/vercel.json`) | Vercel project `openshelf-apps` (root directory `hosting`), deployed from `main` on every push, https://openshelf.live | Free (Hobby) |
-| Page, code and catalog data (`site/data/*.json`, `og.png`) | `gh-pages` branch of this repo, served by GitHub Pages at `https://gbrlmartinlopez.github.io/Openshelf/data/` | Free |
+| The whole live site, https://openshelf.live: every page pre-rendered as static HTML by `hosting/prerender.js` (using `hosting/api/render.js`), plus the catalog data (`data/*.json`), feeds, sitemap and icons | `gh-pages` branch of this repo, served by GitHub Pages with the custom domain `openshelf.live` (`CNAME` file, DNS at name.com: A records to 185.199.108-111.153, `www` CNAME to `gbrlmartinlopez.github.io`) | Free |
 | Reviews and review reports | Supabase, schema `openshelf` (not exposed); functions `openshelf_list_reviews`, `openshelf_upsert_review`, `openshelf_delete_review`, `openshelf_report_review` | Free tier |
 | Private preview | claude.ai artifact (reviews use the artifact database there) | Included |
 
-Every public address is rendered by `render.js` as complete HTML with its own title, description, canonical link, Open Graph tags and JSON-LD, then the interactive app (`data/shell.json`) loads on top.
+Every public address is written by `prerender.js` (using `render.js`) as complete HTML with its own title, description, canonical link, Open Graph tags and JSON-LD, then the interactive app (`data/shell.json`) loads on top. `/app/obs-studio` is the file `app/obs-studio.html`; GitHub Pages serves it without the extension. Any other address gets `404.html`, which also loads the interactive app. The published site is about 600 MB; GitHub Pages allows up to 1 GB.
+
+Vercel (`hosting/vercel.json`, project `openshelf-apps`) is no longer used: the Hobby plan's limits took the site down in December 2026. `render.js` still runs there unchanged if you ever point the domain back.
 
 | Address | What |
 |---|---|
@@ -57,7 +58,7 @@ Every public address is rendered by `render.js` as complete HTML with its own ti
 | `/sitemap.xml`, `/feed.xml`, `/robots.txt` | Sitemap, RSS of new releases, crawler rules |
 | `/og.png`, `/icon/<id>.webp` | Social preview image, app icons |
 
-Design and code changes to `site/index.html` or `site/app.js` go live about a minute after they are pushed to `main` (`.github/workflows/site.yml` replaces `shell.json` on `gh-pages`). Changes under `hosting/` deploy to Vercel automatically when pushed to `main`. Optional Vercel environment variables: `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` (meta tag values) and `GOOGLE_VERIFICATION_FILE`. For search engine setup, see [the browser setup guide](../BROWSER_SETUP_PROMPT.md). Indexing is not guaranteed.
+Design and code changes to `site/index.html` or `site/app.js` go live about a minute after they are pushed to `main` (`.github/workflows/site.yml` replaces `shell.json` on `gh-pages`). Changes under `hosting/` rebuild every page through the same workflow. Optional environment variables for `prerender.js` (set them in the workflow): `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` (meta tag values) and `GOOGLE_VERIFICATION_FILE`. For search engine setup, see [the browser setup guide](../BROWSER_SETUP_PROMPT.md). Indexing is not guaranteed.
 
 ## Run it locally
 

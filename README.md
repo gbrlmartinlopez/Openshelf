@@ -22,10 +22,10 @@ OpenShelf is a searchable directory of open-source apps found on GitHub. For eac
 | `crawler/` | Collects app data from GitHub and package directories |
 | `seed/` | The starting list of apps the crawler tracks |
 | `site/` | The static front end (search, listings, collections) |
-| `hosting/` | Vercel configuration and the server-side page renderer |
+| `hosting/` | The page renderer that writes every page as static HTML |
 | `.github/workflows/` | Rebuilds the catalog every day and deploys the site |
 
-The catalog refreshes daily and is served through GitHub Pages and Vercel. The [maintainer guide](docs/maintainer-guide.md) covers the crawler, scoring, deployment and local setup.
+The catalog and every page are rebuilt daily and served as a static site by GitHub Pages. The [maintainer guide](docs/maintainer-guide.md) covers the crawler, scoring, deployment and local setup.
 
 ## Contributing
 

@@ -1,12 +1,14 @@
 name: Publish site code
 
-# A change to the page or its code (site/index.html, site/app.js) goes live in
-# about a minute: the bundled shell.json on gh-pages is rebuilt and replaced,
-# without waiting for the daily catalog update. Free, no secrets needed.
+# A change to the page or its code (site/index.html, site/app.js) or to the page
+# renderer (hosting/) goes live in a few minutes: shell.json and every static page
+# on gh-pages are rebuilt from the data already there, without waiting for the
+# daily catalog update. GitHub Pages serves gh-pages at https://openshelf.live.
+# Free, no secrets needed.
 on:
   push:
     branches: [main]
-    paths: ["site/index.html", "site/app.js", "crawler/build_shell.py"]
+    paths: ["site/index.html", "site/app.js", "crawler/build_shell.py", "hosting/**"]
   workflow_dispatch:
 
 permissions:
@@ -19,20 +21,27 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      # Google Search Console meta-tag value (public: it is printed in every page)
+      GOOGLE_SITE_VERIFICATION: SndamVtEimqXJuqZp1BBbeHS-NA4jQR907UKIibjGyo
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Replace shell.json on gh-pages
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Rebuild shell.json and the static pages on gh-pages
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p site/data && python3 crawler/build_shell.py
           git clone -q --depth 1 --branch gh-pages "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" pages
           cp site/data/shell.json pages/data/shell.json
+          node hosting/prerender.js pages
           cd pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/shell.json
-          if git diff --cached --quiet; then echo "shell.json unchanged"; exit 0; fi
+          git add -A
+          if git diff --cached --quiet; then echo "site unchanged"; exit 0; fi
           git commit -q --amend -m "Catalog update"
           git push -q --force origin gh-pages

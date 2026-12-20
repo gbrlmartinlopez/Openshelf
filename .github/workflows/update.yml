@@ -7,8 +7,8 @@ name: Update catalog
 #     wide sweep over ~200 more topics and recently created repos
 #   * refreshes releases, version history, icons and trust scores
 #   * writes updates.json (new apps, new versions, new kinds of apps per run)
-#   * publishes the data to the gh-pages branch, which the live site
-#     (openshelf.live) reads within ~30 minutes
+#   * pre-renders every page and publishes it with the data to the gh-pages
+#     branch, which GitHub Pages serves as the live site (openshelf.live)
 #
 # Built to keep working without maintenance:
 #   * every stage has a time budget, and a failing source or stage is skipped,
@@ -42,6 +42,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      # Google Search Console meta-tag value (public: it is printed in every page)
+      GOOGLE_SITE_VERIFICATION: SndamVtEimqXJuqZp1BBbeHS-NA4jQR907UKIibjGyo
     timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +81,10 @@ jobs:
         with:
           path: crawler/.cache
           key: crawler-${{ github.run_id }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Bundle page and code
         run: python3 crawler/build_shell.py

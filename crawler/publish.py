@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Publish site/data to the gh-pages branch (served free by GitHub Pages).
+"""Publish site/data and the pre-rendered site to the gh-pages branch, which
+GitHub Pages serves for free at https://openshelf.live.
 
 gh-pages is replaced by one fresh commit each run, so the repository never
 grows. If GitHub's push protection rejects the push because some project's
@@ -44,11 +45,13 @@ def prepare():
         shutil.rmtree(PAGES)
     PAGES.mkdir()
     shutil.copytree(ROOT / "site" / "data", PAGES / "data")
-    (PAGES / "index.html").write_text('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" '
-                                      'content="0; url=https://openshelf.live/"><title>OpenShelf</title>')
     (PAGES / ".nojekyll").write_text("")
     if os.environ.get("FRESH_SHELL", "1") == "1":
         fresh_shell()
+    # The whole public site (openshelf.live) is static files on GitHub Pages: write every
+    # page, feed and icon next to data/. If this fails, nothing is pushed and the site
+    # that is already live stays up.
+    subprocess.run(["node", str(ROOT / "hosting" / "prerender.js"), str(PAGES)], check=True)
     git("init", "-q", "-b", "gh-pages")
     git("config", "user.name", "github-actions[bot]")
     git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
