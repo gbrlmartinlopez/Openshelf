@@ -1082,7 +1082,7 @@ async function openInstall(a) {
         : a.official ? `<a class="btn btn-dark big" href="${esc(a.official)}" target="_blank" rel="noopener">${DL}<span>Download from ${esc(new URL(a.official).hostname.replace(/^www\./, ""))}</span></a>`
         : `<a class="btn btn-line big" href="https://github.com/${esc(a.repo)}" target="_blank" rel="noopener">Open the project on GitHub</a>`}
       ${all.length ? '<div class="foot" id="dl-digest" aria-live="polite"></div>' : ""}
-      <div class="foot">${!all.length && a.official ? `Downloads come from the project's official website. OpenShelf never hosts or changes files.` : `Downloads come straight from github.com/${esc(a.repo)}. Check the upstream release notes for verification details.`}</div>
+      <div class="foot">${!all.length && a.official ? `Downloads come from the project's official website. OpenShelf never hosts or changes files.` : `Downloads come straight from github.com/${esc(a.repo)}. Check the upstream release notes for verification details.`} <a href="https://github.com/gbrlmartinlopez-08080808/Openshelf/issues/new?title=${encodeURIComponent("Listing problem: " + a.name)}" target="_blank" rel="noopener">Something wrong with this listing? Report it</a>.</div>
     </div>`;
   const go = $("#dl-go", ov);
   const sync = () => {
