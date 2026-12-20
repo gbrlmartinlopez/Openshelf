@@ -188,7 +188,7 @@ AWESOME_LISTS = [
     "https://raw.githubusercontent.com/sb2nov/mac-setup/main/README.md",
 ]
 SCOOP_BUCKETS = ["Extras", "Games", "Nonportable"]
-DATA_URL = os.environ.get("OPENSHELF_DATA_URL", "https://gbrlmartinlopez-08080808.github.io/Openshelf/data/")
+DATA_URL = os.environ.get("OPENSHELF_DATA_URL", "https://gbrlmartinlopez.github.io/Openshelf/data/")
 SUPABASE = os.environ.get("OPENSHELF_SUPABASE_URL", "https://ojynxqftqaaeiuphctqr.supabase.co")
 SUPABASE_KEY = os.environ.get("OPENSHELF_SUPABASE_KEY", "sb_publishable_7DXcXfhLrA1r_3cgp09fpg__UwAtbty")
 
