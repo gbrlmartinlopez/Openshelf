@@ -211,7 +211,7 @@ async function render(path) {
       path: "/",
       ld: [{ "@context": "https://schema.org", "@type": "WebSite", name: "OpenShelf", alternateName: ["OpenShelf apps", "openshelf.live"], description: "Free directory of open-source desktop apps for Windows, macOS and Linux, with trust scores and links to official downloads.", inLanguage: "en", url: SITE + "/", potentialAction: { "@type": "SearchAction", target: SITE + "/browse?q={search_term_string}", "query-input": "required name=search_term_string" } },
         { "@context": "https://schema.org", "@type": "Organization", name: "OpenShelf", alternateName: "openshelf.live", url: SITE + "/", logo: { "@type": "ImageObject", url: SITE + "/logo.png", width: 512, height: 512 }, image: SITE + "/og.png", description: "OpenShelf is a free, automatically updated directory of open-source desktop apps for Windows, macOS and Linux.", sameAs: ["https://github.com/gbrlmartinlopez/Openshelf"] }],
-      body: `${nav}<h1>OpenShelf: the largest open-source software collection</h1>
+      body: `${nav}<h1>OpenShelf: the largest open-source app trust collection</h1>
         <p>OpenShelf is a free directory for finding open-source desktop apps for Windows, macOS, and Linux. It shows public release and maintenance signals and links to the original projects for downloads. These signals are not a security audit.</p>
         <p>Browse ${nf.format(apps.length)} apps, or <a href="/about">learn what OpenShelf does</a>.</p>
         <h2>Categories</h2><ul>${C.meta.categories.filter((c) => c.count).map((c) => `<li><a href="/category/${c.id}">${esc(c.name)}</a> (${apps.filter((a) => a.cat === c.id).length} apps)</li>`).join("")}</ul>

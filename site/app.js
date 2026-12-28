@@ -551,12 +551,17 @@ function viewHome() {
     <div class="mosaic" aria-hidden="true">${mosaic.map((a) => `<a href="#app-${a.id}" tabindex="-1" title="${esc(a.name)}">${S.icons[a.icon] ? `<img alt="" src="${S.icons[a.icon]}">` : `<span data-icon="${esc(a.icon)}" class="ico" style="width:100%;height:100%;background:none;color:var(--faint)">${esc(a.name[0])}</span>`}</a>`).join("")}</div>
     <div class="hero-card">
       <div class="mark">${MARK(46)}</div>
-      <h1>OpenShelf: open-source<br><em>desktop apps.</em></h1>
+      <h1>The largest open-source<br>app <em>trust collection.</em></h1>
       <p class="lede">Find open-source desktop apps for Windows, macOS, and Linux. See release and maintenance signals, then follow links to the original projects for downloads.</p>
       <button class="hsearch" data-open-pal>${svg(SEARCH, 18)}<span class="ph">Search ${nf.format(list.length)} apps, or try “alternative to Notion”</span><kbd>/</kbd></button>
       <div class="quick">${["password manager", "screen recorder", "video player", "notes", "clipboard", "pdf", "window manager"].map((t) => `<button class="chip" data-quick="${t}">${t}</button>`).join("")}</div>
       <div class="hero-actions"><a class="btn btn-dark" href="#browse">Browse all apps</a><a class="btn btn-line" href="#trust">How trust works</a></div>
-      <div class="hero-foot">Free to browse. ${nf.format(counts.high + counts.good)} apps rated High or Good. Updated ${ago(S.meta.generated)}.</div>
+      <div class="live-stats" aria-label="Live catalog numbers">
+        <span><b>${nf.format(list.length)}</b> apps trust-checked</span>
+        <span><b>${nf.format(list.filter((a) => a.released && days(a.released) <= 7).length)}</b> new versions this week</span>
+        <span><i class="live-dot" aria-hidden="true"></i>checked ${ago(S.meta.generated)}</span>
+      </div>
+      <div class="hero-foot">Free to browse. ${nf.format(counts.high + counts.good)} apps rated High or Good.</div>
     </div>
     <a class="btn btn-line btn-sm learn-more" href="#meet">Learn more ${svg("m6 9 6 6 6-6", 14)}</a>
   </section>
