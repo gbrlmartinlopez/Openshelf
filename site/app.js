@@ -116,17 +116,47 @@ async function getJSON(path) {
   if (!r.ok) throw new Error(path + " " + r.status);
   return r.json();
 }
+function useApps(meta, apps) {
+  S.meta = meta; S.apps = apps; S.byId = new Map(); S.alts = new Map();
+  for (const a of S.apps) {
+    a._s = (a.name + " " + a.repo + " " + a.desc + " " + (a.topics || []).join(" ")).toLowerCase();
+    a._alt = altNames(a);
+    for (const n of a._alt) { const k = slug(n); if (!k) continue; if (!S.alts.has(k)) S.alts.set(k, { name: n, apps: [] }); S.alts.get(k).apps.push(a); }
+    S.byId.set(a.id, a);
+  }
+  $("#foot-updated").textContent = `${nf.format(S.meta.count || S.apps.length)} open-source apps found on GitHub. Catalog updated ${ago(S.meta.generated)}.`;
+}
+/* Pages that list or look up the whole catalog wait for it; the rest open from boot.json at once. */
+const needsFull = (k) => !/^(app-|cat-|col-|browse$|trust$|about$|submit$|meet$|$)/.test(k);
+function loadFull() {
+  if (!S.fullP) S.fullP = getJSON("catalog.json").then((cat) => {
+    const keep = currentKey();
+    useApps(cat.meta, cat.apps); S.partial = false; S.stats = null;
+    S.compare = store.get("cmp", []).filter((id) => S.byId.has(id)).slice(0, 3);
+    renderTray();
+    if ($(".ov")) $("#pal-q")?.dispatchEvent(new Event("input"));                        // an open search now covers everything
+    else if (!keep.startsWith("app-") && !/^(trust|about|submit)$/.test(keep)) {               // refresh lists and counts in place
+      const f = document.activeElement, id = f && f.id, pos = f && f.selectionStart;
+      route(true);
+      const g = id && document.getElementById(id);
+      if (g && g !== document.activeElement) { g.focus(); try { g.setSelectionRange(pos, pos); } catch {} }
+    }
+    savedUI();
+  });
+  return S.fullP;
+}
 async function boot() {
   try {
-    const cat = await getJSON("catalog.json");
-    S.meta = cat.meta; S.apps = cat.apps;
-    for (const a of S.apps) {
-      a._s = (a.name + " " + a.repo + " " + a.desc + " " + (a.topics || []).join(" ")).toLowerCase();
-      a._alt = altNames(a);
-      for (const n of a._alt) { const k = slug(n); if (!k) continue; if (!S.alts.has(k)) S.alts.set(k, { name: n, apps: [] }); S.alts.get(k).apps.push(a); }
-      S.byId.set(a.id, a);
+    const b = CFG.bootP ? await CFG.bootP : null;
+    if (b && b.apps && b.meta) {
+      if (CFG.app) { const i = b.apps.findIndex((a) => a.id === CFG.app.id); if (i >= 0) b.apps[i] = CFG.app; else b.apps.push(CFG.app); }
+      useApps(b.meta, b.apps); S.partial = true; S.stats = b.stats;
+      const start = () => loadFull().catch(() => { S.fullP = null; });
+      if (needsFull(currentKey())) start(); else (window.requestIdleCallback || setTimeout)(start, { timeout: 1500 });
+    } else {
+      const cat = await getJSON("catalog.json");
+      useApps(cat.meta, cat.apps); S.partial = false;
     }
-    $("#foot-updated").textContent = `${nf.format(S.apps.length)} open-source apps found on GitHub. Catalog updated ${ago(S.meta.generated)}.`;
   } catch (e) {
     $("#view").innerHTML = `<div class="wrap loading">The catalog could not be loaded (${esc(e.message)}). Reload the page to try again.</div>`;
     return;
@@ -138,7 +168,7 @@ async function boot() {
   loadUpdates().then(() => { fillWhatsNew(); sinceLastVisit(); if (currentKey() === "updates") viewUpdates(); });
   savedUI();
   route(); renderTray();
-  getJSON("mosaic.json").then((m) => { Object.assign(S.icons, m); paintIcons(); }).catch(() => {});
+  if (!IMG) getJSON("mosaic.json").then((m) => { Object.assign(S.icons, m); paintIcons(); }).catch(() => {});
 
   initReviews();
 }
@@ -238,8 +268,19 @@ function savedUI() {
 }
 
 /* ---------- images ---------- */
+/* On openshelf.live (CFG.img) icons, card images and screenshots are plain image files that the
+ * browser loads lazily and caches. Elsewhere (the claude.ai version) they come from JSON bundles. */
+const IMG = CFG.img || "";
+const LZ = `loading="lazy" decoding="async"`;
+const ICON_OK = "var p=this.parentNode;p.classList.remove('letter');p.style.background='';if(p.firstChild.nodeType===3)p.firstChild.remove()";
 const appColor = (a) => a.color || `hsl(${hue(a.repo)} 50% 48%)`;
+function letterBG(a) {
+  const h = hue(a.repo);
+  return a.color ? `linear-gradient(140deg, ${a.color}, hsl(${(h + 40) % 360} 60% 42%))` : `linear-gradient(140deg, hsl(${h} 62% 58%), hsl(${(h + 40) % 360} 58% 40%))`;
+}
+const letterOf = (a) => esc(a.name.replace(/^[^A-Za-z0-9]+/, "").slice(0, 1).toUpperCase() || "?");
 function iconHTML(a, cls = "ico") {
+  if (IMG && a.icon) return `<span class="${cls} letter" style="background:${letterBG(a)}">${letterOf(a)}<img class="lz" alt="" ${LZ} src="${IMG}icon/${esc(a.id)}.webp" onload="${ICON_OK}" onerror="this.remove()"></span>`;
   const src = a.icon && S.icons[a.icon];
   if (src) return `<span class="${cls}"><img alt="" src="${src}"></span>`;
   if (a.icon) ensureThumbs(a.shard % 16);
@@ -283,8 +324,9 @@ function trustPill(a, long = false) {
 function starsHTML(g) { return g ? `<span class="stars-i">★</span> <span class="num">${g.avg.toFixed(1)}</span> <span class="muted">(${g.n})</span>` : ""; }
 const isNew = (a) => !!a.added && days(a.added + "T00:00:00Z") <= 7;
 function cardHTML(a) {
-  if (a.thumb && !S.thumbs[a.thumb]) ensureThumbs(a.shard % 16);
-  const shot = a.thumb && S.thumbs[a.thumb] ? `<img class="shot" alt="" loading="lazy" src="${S.thumbs[a.thumb]}">`
+  if (!IMG && a.thumb && !S.thumbs[a.thumb]) ensureThumbs(a.shard % 16);
+  const shot = IMG && a.thumb ? `<span class="ph">${iconHTML(a)}</span><img class="shot lz" alt="" ${LZ} src="${IMG}thumb/${esc(a.id)}.webp" onload="this.classList.add('in')" onerror="this.remove()">`
+    : a.thumb && S.thumbs[a.thumb] ? `<img class="shot" alt="" loading="lazy" src="${S.thumbs[a.thumb]}">`
     : a.thumb ? `<span data-thumb="${esc(a.thumb)}" class="ph">${iconHTML(a)}</span>`
     : `<span class="ph" style="background:radial-gradient(circle at 30% 20%, ${appColor(a)}33, transparent 60%), radial-gradient(circle at 80% 90%, hsl(${(hue(a.repo) + 60) % 360} 80% 70% / .25), transparent 60%)">${iconHTML(a)}</span>`;
   const plats = (isNew(a) ? `<span class="plat-tag new-tag">New</span>` : "") + a.platforms.map((p) => `<span class="plat-tag">${OSSHORT[p]}</span>`).join("");
@@ -491,6 +533,12 @@ function linkify(root) {   // hosted site: turn "#app-x" links into crawlable "/
 let lastHash = null;
 function route(keepScroll) {
   const h = currentKey();
+  if (S.partial && (needsFull(h) || (h.startsWith("app-") && !S.byId.get(h.slice(4))?.parts))) {    // wait for the full catalog
+    lastHash = null;
+    $("#view").innerHTML = `<div class="wrap skel" aria-busy="true"><div class="skel-bar"></div><div class="skel-grid">${"<div></div>".repeat(6)}</div><p class="muted" style="text-align:center">Loading ${nf.format(S.meta?.count || 0)} apps…</p></div>`;
+    loadFull().catch(() => { S.fullP = null; $("#view").innerHTML = `<div class="wrap loading">The catalog could not be loaded. <a href="">Try again</a>.</div>`; });
+    return;
+  }
   if (PATHS && location.hash.length > 1 && location.hash !== "#meet") { history.replaceState(null, "", keyToPath(h)); }
   const same = h === lastHash; lastHash = h;
   closeOverlays();
@@ -511,6 +559,7 @@ function route(keepScroll) {
   else if (h === "saved") { nav("saved"); viewSaved(); }
   else if (h === "meet") { viewHome(); $("#meet")?.scrollIntoView(); return; }
   else viewHome();
+  if (S.partial && /^(browse|cat-|col-)/.test(h)) $(".browse")?.insertAdjacentHTML("beforebegin", `<p class="partial-note"><span class="live-dot"></span>Showing the most popular apps. Loading all ${nf.format(S.meta.count || 0)}…</p>`);
   if (!keepScroll && !same) window.scrollTo(0, 0);
   savedUI();
 }
@@ -524,6 +573,8 @@ function setTitle(t) { document.title = t ? `${t} | OpenShelf` : "OpenShelf: Lar
 function viewHome() {
   setTitle("");
   const list = S.apps.filter((a) => fitsOS(a));
+  const st = S.partial && S.stats ? S.stats[S.os] || S.stats.all : null;    // exact counts while the full catalog loads
+  const total = st ? st.n : list.length;
   const seen = new Set();
   const take = (arr, n, perCat = 2) => {
     const out = [], cats = {};
@@ -541,24 +592,25 @@ function viewHome() {
   const added = take(list.filter((a) => a.added && days(a.added + "T00:00:00Z") <= 14 && a.level !== "low").sort((a, b) => b.added.localeCompare(a.added) || b.stars - a.stars), 8);
   const rising = take(list.filter((a) => a.created && days(a.created) < 900 && a.level !== "low").sort((a, b) => b.stars / Math.max(60, days(b.created)) - a.stars / Math.max(60, days(a.created))), 8);
   const counts = { high: 0, good: 0, caution: 0, low: 0 }; list.forEach((a) => counts[a.level]++);
-  const mosaic = [...S.apps].filter((a) => a.icon).sort((a, b) => b.stars - a.stars).slice(0, 260);
+  if (st) Object.assign(counts, { high: st.high, good: st.good, caution: st.caution, low: st.low });
+  const mosaic = [...S.apps].filter((a) => a.icon).sort((a, b) => b.stars - a.stars).slice(0, mosaicSize());
   const floatApps = [...list].filter((a) => a.released && a.icon && a.level === "high").sort((a, b) => new Date(b.released) - new Date(a.released)).slice(0, 5);
   const fpos = [[2, 4, -4], [44, 0, 3], [8, 29, 2], [48, 33, -3], [14, 57, -2]];
   const cols = COLLECTIONS.map((c) => ({ ...c, apps: list.filter(c.test) })).filter((c) => c.apps.length >= 3).slice(0, 6);
 
   $("#view").innerHTML = `
   <section class="hero">
-    <div class="mosaic" aria-hidden="true">${mosaic.map((a) => `<a href="#app-${a.id}" tabindex="-1" title="${esc(a.name)}">${S.icons[a.icon] ? `<img alt="" src="${S.icons[a.icon]}">` : `<span data-icon="${esc(a.icon)}" class="ico" style="width:100%;height:100%;background:none;color:var(--faint)">${esc(a.name[0])}</span>`}</a>`).join("")}</div>
+    <div class="mosaic" aria-hidden="true">${mosaic.map((a) => `<a href="#app-${a.id}" tabindex="-1" title="${esc(a.name)}">${IMG ? `<img alt="" ${LZ} src="${IMG}icon/${esc(a.id)}.webp" onerror="this.remove()">` : S.icons[a.icon] ? `<img alt="" src="${S.icons[a.icon]}">` : `<span data-icon="${esc(a.icon)}" class="ico" style="width:100%;height:100%;background:none;color:var(--faint)">${esc(a.name[0])}</span>`}</a>`).join("")}</div>
     <div class="hero-card">
       <div class="mark">${MARK(46)}</div>
       <h1>The largest open-source<br>app <em>trust collection.</em></h1>
       <p class="lede">Find open-source desktop apps for Windows, macOS, and Linux. See release and maintenance signals, then follow links to the original projects for downloads.</p>
-      <button class="hsearch" data-open-pal>${svg(SEARCH, 18)}<span class="ph">Search ${nf.format(list.length)} apps, or try “alternative to Notion”</span><kbd>/</kbd></button>
+      <button class="hsearch" data-open-pal>${svg(SEARCH, 18)}<span class="ph">Search ${nf.format(total)} apps, or try “alternative to Notion”</span><kbd>/</kbd></button>
       <div class="quick">${["password manager", "screen recorder", "video player", "notes", "clipboard", "pdf", "window manager"].map((t) => `<button class="chip" data-quick="${t}">${t}</button>`).join("")}</div>
       <div class="hero-actions"><a class="btn btn-dark" href="#browse">Browse all apps</a><a class="btn btn-line" href="#trust">How trust works</a></div>
       <div class="live-stats" aria-label="Live catalog numbers">
-        <span><b>${nf.format(list.length)}</b> apps trust-checked</span>
-        <span><b>${nf.format(list.filter((a) => a.released && days(a.released) <= 7).length)}</b> new versions this week</span>
+        <span><b>${nf.format(total)}</b> apps trust-checked</span>
+        <span><b>${nf.format(st ? st.week : list.filter((a) => a.released && days(a.released) <= 7).length)}</b> new versions this week</span>
         <span><i class="live-dot" aria-hidden="true"></i>checked ${ago(S.meta.generated)}</span>
       </div>
       <div class="hero-foot">Free to browse. ${nf.format(counts.high + counts.good)} apps rated High or Good.</div>
@@ -581,7 +633,7 @@ function viewHome() {
   </section>
 
   <section class="wrap steps3">
-    <div class="step"><div class="eyebrow caps">01 · Find</div><h3>${nf.format(S.apps.length)} apps, one search</h3><p>Collected from Homebrew, Scoop and GitHub. Only real desktop apps with an open-source license make it in.</p></div>
+    <div class="step"><div class="eyebrow caps">01 · Find</div><h3>${nf.format(st ? S.stats.all.n : S.apps.length)} apps, one search</h3><p>Collected from Homebrew, Scoop and GitHub. Only real desktop apps with an open-source license make it in.</p></div>
     <div class="step"><div class="eyebrow caps">02 · Check</div><h3>A trust score for each</h3><p>Built from maintenance, community, security checks and how releases are published. Warnings come before downloads, not after.</p></div>
     <div class="step"><div class="eyebrow caps">03 · Get</div><h3>Straight from the source</h3><p>Every download links to the file the project itself published on GitHub. OpenShelf never hosts or changes files.</p></div>
   </section>
@@ -589,7 +641,7 @@ function viewHome() {
   ${shelf("Most trusted", "The best-known High trust app in each category.", top.length && gridHTML(top), "trust")}
   <section class="section"><div class="wrap">
     <div class="section-head"><div><h2>Browse by category</h2></div></div>
-    <div class="cats">${S.meta.categories.filter((c) => c.count).map((c) => `<a class="cat" href="#cat-${c.id}">${catGlyph(c.id)}<span><strong>${esc(c.name)}</strong><span>${S.apps.filter((a) => a.cat === c.id && fitsOS(a)).length} apps</span></span></a>`).join("")}</div>
+    <div class="cats">${S.meta.categories.filter((c) => c.count).map((c) => `<a class="cat" href="#cat-${c.id}">${catGlyph(c.id)}<span><strong>${esc(c.name)}</strong><span>${st ? st.cats[c.id] || 0 : S.apps.filter((a) => a.cat === c.id && fitsOS(a)).length} apps</span></span></a>`).join("")}</div>
   </div></section>
   ${shelf("Top downloads", "The most downloaded apps on GitHub.", charts.length && `<div class="rows">${charts.map((a, i) => rowHTML(a, i)).join("")}</div>`, "downloads")}
   ${cols.length ? `<section class="section"><div class="wrap"><div class="section-head"><div><h2>Collections</h2><p>Starting points that fill themselves from the catalog.</p></div><a class="see-all" href="#collections">All collections</a></div>${collGrid(cols)}</div></section>` : ""}
@@ -606,6 +658,13 @@ function viewHome() {
   $$("[data-quick]").forEach((b) => b.addEventListener("click", () => openPalette(b.dataset.quick)));
   $$("[data-more]").forEach((a) => a.addEventListener("click", () => Object.assign(S.browse, { sort: a.dataset.more, cats: new Set(), levels: new Set(), page: 1, col: null, alt: null })));
 }
+/* the decorative icon wall behind the hero: only as many tiles as the screen shows, fewer on slow links */
+function mosaicSize() {
+  const c = navigator.connection || {};
+  if (c.saveData || /(^|-)2g$/.test(c.effectiveType || "")) return 0;
+  const fit = Math.ceil((innerWidth + 80) / 74) * Math.ceil(Math.max(640, innerHeight) / 74);
+  return Math.min(260, fit, c.effectiveType === "3g" ? 60 : 260);
+}
 function shelf(title, sub, body, sort) {
   if (!body) return "";
   return `<section class="section"><div class="wrap">
@@ -617,7 +676,7 @@ function collGrid(cols) {
     const ic = c.apps.slice().sort((a, b) => b.stars - a.stars).slice(0, 6);
     const lead = ic[0];
     return `<a class="coll" href="#col-${c.id}"><span class="band" style="background:linear-gradient(90deg, ${lead ? appColor(lead) : "#ccc"}, hsl(${lead ? (hue(lead.repo) + 60) % 360 : 0} 80% 70%))"></span>
-      <span class="eyebrow caps" style="position:relative">${c.apps.length} apps</span><h3 style="position:relative">${esc(c.title)}</h3><p>${esc(c.desc)}</p>
+      <span class="eyebrow caps" style="position:relative">${S.partial ? "collection" : c.apps.length + " apps"}</span><h3 style="position:relative">${esc(c.title)}</h3><p>${esc(c.desc)}</p>
       <span class="icon-row">${ic.map((a) => iconHTML(a)).join("")}</span></a>`;
   }).join("")}</div>`;
 }
@@ -1149,7 +1208,7 @@ async function viewApp(id) {
   if (currentApp !== id || currentKey() !== "app-" + id) return;
   $("#rail").innerHTML = railHTML(a, d); bindRail();
   if (d.shots?.length) {
-    $("#gallery").innerHTML = `<div class="gallery">${d.shots.map((s, i) => `<button data-shot="${i}" aria-label="Open screenshot ${i + 1}"><img alt="Screenshot ${i + 1} of ${esc(a.name)}" src="${s}"></button>`).join("")}</div>`;
+    $("#gallery").innerHTML = `<div class="gallery">${d.shots.map((s, i) => `<button data-shot="${i}" aria-label="Open screenshot ${i + 1}"><img alt="Screenshot ${i + 1} of ${esc(a.name)}" ${LZ} src="${s}"></button>`).join("")}</div>`;
     $$("[data-shot]").forEach((b) => b.addEventListener("click", () => overlay(`<div class="lightbox" data-close><img alt="" src="${d.shots[+b.dataset.shot]}"></div>`)));
   }
   const tabs = { overview: () => overviewHTML(a, d), trust: () => trustHTML(a, d), reviews: () => `<div id="reviews-box" data-app="${a.id}"></div>`, release: () => versionsHTML(a, d), details: () => detailsHTML(a, d) };
@@ -1452,6 +1511,7 @@ async function renderReviews(box, appId) {
 
 /* ---------- command palette ---------- */
 function openPalette(initial = "") {
+  if (S.partial) loadFull().catch(() => {});      // make search cover the whole catalog as soon as possible
   const ov = overlay(`<div class="palette" role="dialog" aria-modal="true" aria-label="Search">
     <label class="pal-input">${svg(SEARCH, 20, "var(--faint)")}<input id="pal-q" type="text" placeholder="Ask OpenShelf for an app…" autocomplete="off" value="${esc(initial)}" aria-label="Search apps"><span class="esc">esc</span></label>
     <div class="pal-list" id="pal-list" role="listbox"></div></div>`);

@@ -14,6 +14,7 @@ const DATA = (process.env.OPENSHELF_DATA_URL || "https://gbrlmartinlopez.github.
 // browser load shell.json from the same site ("/data/").
 const DATA_DIR = process.env.OPENSHELF_DATA_DIR || "";
 const PUBLIC_DATA = process.env.OPENSHELF_PUBLIC_DATA_URL || DATA;
+const STATIC = PUBLIC_DATA.startsWith("/");   // static GitHub Pages build: images are files, boot.json exists
 const readLocal = (p) => require("fs").promises.readFile(require("path").join(DATA_DIR, p));
 const SB = { url: "https://ojynxqftqaaeiuphctqr.supabase.co", key: "sb_publishable_7DXcXfhLrA1r_3cgp09fpg__UwAtbty" };
 const INDEXNOW_KEY = "d952b9ba8d3d293c2d3ecc25c0cf604d";
@@ -175,15 +176,17 @@ ${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;background:#efeee8;color:#161615;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}
 @media (prefers-color-scheme:dark){body{background:#121211;color:#f1f0ea}#ssr a{color:#f1f0ea}}
 #ssr{max-width:820px;margin:0 auto;padding:90px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}#ssr h1{font:400 34px/1.12 "Space Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.04em;margin:8px 0 14px}#ssr h2{font:400 21px "Space Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.03em;margin:30px 0 8px}#ssr h3{font-size:16px;margin:18px 0 4px}#ssr a{color:#161615}#ssr small{color:#8a887f}#ssr nav{font-size:13px;color:#8a887f}</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 ${process.env.VERCEL ? '<script defer src="/_vercel/insights/script.js"></script>' : ""}
 </head>
 <body>
 <main id="ssr">${body}</main>
 <script>
-window.OPENSHELF = { paths: true, data: ${JSON.stringify(PUBLIC_DATA)}, supabase: ${JSON.stringify(SB)} };
-fetch(OPENSHELF.data + "shell.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (s) {
+window.OPENSHELF = { paths: true, data: ${JSON.stringify(PUBLIC_DATA)}, supabase: ${JSON.stringify(SB)}${STATIC ? ', img: "/"' : ""} };
+${STATIC ? `OPENSHELF.bootP = fetch(OPENSHELF.data + "boot.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+if ("serviceWorker" in navigator && location.protocol === "https:") addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+` : ""}fetch(OPENSHELF.data + "shell.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (s) {
   var t = document.createElement("template"); t.innerHTML = s.page;
   var ti = t.content.querySelector("title"); if (ti) ti.remove();
   document.body.replaceChildren(t.content);

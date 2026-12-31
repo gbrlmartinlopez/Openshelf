@@ -167,7 +167,7 @@ a.chip:hover, button.chip:hover { border-color: var(--ink); color: var(--ink); }
 .section-head h2 { font-family: var(--f-serif); font-weight: 400; font-size: clamp(23px, 2.7vw, 30px); line-height: 1.15; letter-spacing: -0.035em; }
 .section-head p { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
 .see-all { font-size: 13.5px; font-weight: 500; white-space: nowrap; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr)); gap: 16px; }
 .card { cursor: pointer; position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; text-decoration: none; transition: transform .16s ease, box-shadow .16s ease; }
 .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .thumb { aspect-ratio: 16 / 10; max-width: 100%; position: relative; overflow: hidden; background: var(--surface-2); margin: 6px 6px 0; border-radius: 13px; }
@@ -187,13 +187,24 @@ a.chip:hover, button.chip:hover { border-color: var(--ink); color: var(--ink); }
 .card-foot .sp { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .ico { display: grid; place-items: center; background: var(--surface-2); overflow: hidden; color: #fff; font: 600 15px/1 var(--f-body); flex: none; }
 .ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ico { position: relative; }
+.ico > img.lz { position: absolute; inset: 0; }
+.thumb img.shot.lz { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; }
+.thumb img.shot.lz.in { opacity: 1; }
+.partial-note { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+.skel { padding-top: 110px; padding-bottom: 60px; }
+.skel-bar { height: 44px; border-radius: 14px; background: var(--surface-2); margin-bottom: 18px; }
+.skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-bottom: 18px; }
+.skel-grid div { height: 230px; border-radius: 18px; background: var(--surface-2); animation: skel 1.2s ease-in-out infinite alternate; }
+@keyframes skel { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .skel-grid div { animation: none; } }
 .ico.letter { font-family: var(--f-serif); font-weight: 700; font-size: 1.15em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.15); }
 .card-title .ico.letter, .row .ico.letter { font-size: 21px; } .pal-item .ico.letter { font-size: 17px; }
 .stars-i { color: var(--star); }
 @media (max-width: 560px) { .thumb { aspect-ratio: 16 / 7; } .grid { gap: 12px; } }
 
 /* compact list rows (palette-like) */
-.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 4px 18px; }
+.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 4px 18px; }
 .row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; text-decoration: none; min-width: 0; }
 .row:hover { background: var(--surface); }
 .row .ico { width: 44px; height: 44px; border-radius: 12px; }
@@ -203,7 +214,7 @@ a.chip:hover, button.chip:hover { border-color: var(--ink); color: var(--ink); }
 .row .rank { font: 400 19px var(--f-serif); color: var(--faint); width: 22px; text-align: center; flex: none; }
 
 /* categories */
-.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
 .cat { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; text-decoration: none; transition: transform .15s; }
 .cat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .cat .glyph { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; }
@@ -211,7 +222,7 @@ a.chip:hover, button.chip:hover { border-color: var(--ink); color: var(--ink); }
 .cat span { font-size: 12px; color: var(--muted); }
 
 /* collections */
-.colls { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.colls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .coll { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; overflow: hidden; min-height: 170px; }
 .coll:hover { box-shadow: var(--shadow); }
 .coll h3 { font-family: var(--f-serif); font-weight: 400; font-size: 19px; line-height: 1.2; letter-spacing: -0.03em; }
@@ -532,6 +543,59 @@ footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 .ver > .md { padding: 0 16px 16px; border-top: 1px solid var(--line); max-height: 640px; overflow: auto; }
 .ver-seen { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .ver-seen li { display: flex; gap: 12px; font-size: 14px; }
+
+/* ---------- phones, tablets and short screens ---------- */
+/* Home shelves swipe sideways on phones, so the page is a few screens long instead of thirty. */
+@media (max-width: 640px), (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+  .section:not(.browse-sec) .wrap > .grid, .whatsnew .grid {
+    grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: min(84%, 330px);
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); padding: 2px var(--gr) 10px var(--gl); scroll-padding-inline: var(--gl);
+  }
+  .section:not(.browse-sec) .wrap > .grid::-webkit-scrollbar, .whatsnew .grid::-webkit-scrollbar { display: none; }
+  .section:not(.browse-sec) .wrap > .grid > *, .whatsnew .grid > * { scroll-snap-align: start; }
+  /* the full list on phones: compact cards without the big picture, faster to scan and to load */
+  .browse .grid .thumb { display: none; }
+  .browse .grid .card-title { margin-top: 4px; }
+  .whatsnew .wn-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .wn-stat { padding: 11px 12px; border-radius: 14px; }
+  .wn-stat b { font-size: 23px; }
+  .wn-stat span { font-size: 11.5px; line-height: 1.3; }
+  .section { padding-block: 32px 4px; }
+  .section-head { margin-bottom: 14px; }
+  .tabs { width: auto; border-radius: 16px; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); scrollbar-width: none; }
+  .tabs button { padding: 8px 13px; }
+  .rows { grid-template-columns: minmax(0, 1fr); }
+  .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cat { padding: 10px; gap: 9px; border-radius: 14px; }
+  .cat .glyph { width: 30px; height: 30px; border-radius: 9px; }
+  .cat strong { font-size: 13px; line-height: 1.25; }
+  .story { padding-block: 50px 20px; gap: 20px; }
+  .floaters { display: none; }
+}
+/* very narrow phones and folded phones */
+@media (max-width: 370px) {
+  .nav-pill { gap: 0; padding: 4px; }
+  .nav-pill a, .nav-pill button { padding: 7px 8px; }
+  .nav-pill .os button { padding: 5px 6px; font-size: 11.5px; }
+  .nav-sep { display: none; }
+  .whatsnew .wn-stats { grid-template-columns: minmax(0, 1fr); }
+  .wn-stat { flex-direction: row; align-items: baseline; gap: 10px; }
+}
+/* phones held sideways and other short screens: keep the hero to one screen */
+@media (max-height: 520px) and (orientation: landscape) {
+  .nav { top: calc(env(safe-area-inset-top, 0px) + 6px); }
+  .hero { min-height: 0 !important; }
+  .floaters { display: none; }
+}
+/* tablets: two even columns and roomier tap targets */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+}
+@media (pointer: coarse) {
+  .nav-pill .os button { min-height: 32px; }
+  .copy, .see-all { min-height: 32px; display: inline-flex; align-items: center; }
+}
 </style>
 
 <nav class="nav" aria-label="Main">
