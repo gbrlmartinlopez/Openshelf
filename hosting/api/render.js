@@ -63,6 +63,7 @@ function altNames(a) {
   const add = (n) => {
     n = n.trim().replace(/^(the|an?)\s+/i, "").replace(/[\s.,]+$/, "");
     if (!n || n.length < 2 || n.length > 22 || /^(open|free|self|modern|simple|cross|local|privacy|lightweight|desktop|native|better|fast|minimal|beautiful|another|great|your|any|most|all|other)/i.test(n)) return;
+    if (/^(linux|windows|win|macos|mac|osx|android|ios|web|cli|terminal|gnome|kde|desktop)$/i.test(n)) return;   // "Linux alternative to X" is not an alternative to Linux
     const k = n.toLowerCase();
     if (/(alternative|apps?|software|tools?|clients?|services?|platforms?|solutions?|products?|ones?)$/.test(k) && !ALT_FIX[k]) return;
     out.set(k, ALT_FIX[k] || (n === n.toLowerCase() ? n.replace(/(^|[\s-])\w/g, (c) => c.toUpperCase()) : n));
@@ -198,6 +199,14 @@ if ("serviceWorker" in navigator && location.protocol === "https:") addEventList
   return { status, html };
 }
 
+/* ---------- what search engines are asked to index ----------
+ * A new domain gets a small crawl budget. Thousands of thin pages made Google skip most of the
+ * site ("Discovered/Crawled - currently not indexed"), so only pages with real substance ask to be
+ * indexed and go in the sitemap. Every other page still works and is followed (noindex,follow). */
+const indexable = (a) => a.level !== "low" && (a.stars >= 3000 || (a.stars >= 800 && (a.level === "high" || a.level === "good")));
+const altIndexable = (alt) => alt.apps.filter(indexable).length >= 3;
+const pairIndexable = (C, k) => { const [x, y] = k.split("--").map((id) => C.byId.get(id)); return !!(x && y && indexable(x) && indexable(y) && Math.min(x.stars, y.stars) >= 25000); };
+
 /* ---------- views ---------- */
 async function render(path) {
   const C = await catalog();
@@ -258,7 +267,7 @@ async function render(path) {
     return page({
       title: `${a.name}: free download for ${plats}, is it safe? (trust ${a.trust}/100) | OpenShelf`,
       desc: `${a.desc ? a.desc.replace(/\s+/g, " ").slice(0, 150) + ". " : ""}Open source (${a.license === "NOASSERTION" ? "custom license" : a.license}). Trust score ${a.trust}/100, ${LEVEL[a.level].toLowerCase()}. Official download from GitHub.`.replace(/\.\./g, "."),
-      path: `/app/${a.id}`, type: "article", image: a.icon ? `${SITE}/icon/${a.id}.webp` : undefined,
+      path: `/app/${a.id}`, type: "article", noindex: !indexable(a), image: a.icon ? `${SITE}/icon/${a.id}.webp` : undefined,
       ld: [ld, crumbsLD([["OpenShelf", "/"], [catName, `/category/${a.cat}`], [a.name, `/app/${a.id}`]]), faqLD(qa)],
       body: `${nav}<p><small><a href="/category/${a.cat}">${esc(catName)}</a></small></p>
         <h1>${esc(a.name)}</h1>
@@ -309,7 +318,7 @@ async function render(path) {
     return page({
       title: `Free open-source alternatives to ${alt.name} | OpenShelf`,
       desc: `${list.length} free, open-source alternative${list.length > 1 ? "s" : ""} to ${alt.name}: ${list.slice(0, 5).map((a) => a.name).join(", ")}. Trust scores and official downloads for each.`,
-      path, ld: [crumbsLD([["OpenShelf", "/"], ["Alternatives", "/collections"], [alt.name, path]]), itemLD(`Free alternatives to ${alt.name}`, list), faqLD(qa)],
+      path, noindex: !altIndexable(alt), ld: [crumbsLD([["OpenShelf", "/"], ["Alternatives", "/collections"], [alt.name, path]]), itemLD(`Free alternatives to ${alt.name}`, list), faqLD(qa)],
       body: `${nav}<h1>Free alternatives to ${esc(alt.name)}</h1><p>Open-source ${cur.kind ? esc(cur.kind) + " apps" : "apps"} people use instead of ${esc(alt.name)}${picks.length ? ", best-known first" : ", ranked by trust score and popularity"}:</p>${rankedHTML(list)}${list.length > 10 ? `<h2>More alternatives to ${esc(alt.name)}</h2><ul>${list.slice(10).map(appLink).join("")}</ul>` : ""}${faqHTML(qa)}`,
     });
   }
@@ -342,7 +351,7 @@ async function render(path) {
     return page({
       title: `${names}: which is better? Free open-source comparison | OpenShelf`,
       desc: `${names} compared: trust score, platforms, popularity, maintenance and security. ${win.name} has the higher trust score (${win.trust}/100).`,
-      path: cp, noindex: !canonical,
+      path: cp, noindex: !canonical || !pairIndexable(C, pairKey(list[0], list[1])),
       ld: [faqLD([[`Which is better, ${names}?`, `By OpenShelf trust score, ${win.name} leads with ${win.trust}/100. ${list.map((a) => `${a.name}: ${a.trust}/100, ${nf.format(a.stars)} stars, for ${a.platforms.map((p) => OSNAME[p]).join(", ")}`).join("; ")}.`]])],
       body: `${nav}<h1>${esc(names)}</h1><p>A side-by-side look at ${list.length} free, open-source apps.</p>
         <table><tbody>${row("Trust score", (a) => `${a.trust}/100 (${LEVEL[a.level]})`)}${row("Platforms", (a) => a.platforms.map((p) => OSNAME[p]).join(", "))}${row("GitHub stars", (a) => nf.format(a.stars))}${row("Downloads", (a) => compact(a.downloads))}${row("Latest version", (a) => esc(a.version || "–"))}${row("License", (a) => esc(a.license))}${row("OpenSSF Scorecard", (a) => (a.scorecard != null ? a.scorecard + "/10" : "not scanned"))}</tbody></table>
@@ -390,10 +399,10 @@ async function sitemap() {
     u("/", gen, "1.0"), u("/browse", gen, "0.8"), u("/collections", gen, "0.8"), u("/trust", null, "0.5"), u("/about", null, "0.4"),
     ...C.meta.categories.filter((c) => c.count).map((c) => u(`/category/${c.id}`, gen, "0.8")),
     ...COLLECTIONS.map((c) => u(`/collection/${c[0]}`, gen, "0.7")),
-    ...[...C.alts.keys()].map((k) => u(`/alternatives/${k}`, gen, "0.7")),
-    u("/new", gen, "0.7"), u("/updates", gen, "0.8"), u("/submit", null, "0.3"),
-    ...C.apps.map((a) => u(`/app/${a.id}`, a.released || a.pushed, "0.6")),
-    ...[...C.pairs].map((k) => u(`/compare/${k}`, gen, "0.5")),
+    ...[...C.alts.entries()].filter(([, v]) => altIndexable(v)).map(([k]) => u(`/alternatives/${k}`, gen, "0.7")),
+    u("/new", gen, "0.7"), u("/updates", gen, "0.8"),
+    ...C.apps.filter(indexable).map((a) => u(`/app/${a.id}`, [a.released, a.pushed].filter(Boolean).sort().pop(), "0.6")),
+    ...[...C.pairs].filter((k) => pairIndexable(C, k)).map((k) => u(`/compare/${k}`, gen, "0.5")),
   ].join("\n")}\n</urlset>`;
 }
 async function feed() {

@@ -181,6 +181,7 @@ function altNames(a) {
   const add = (n) => {
     n = n.trim().replace(/^(the|an?)\s+/i, "").replace(/[\s.,]+$/, "");
     if (!n || n.length < 2 || n.length > 22 || /^(open|free|self|modern|simple|cross|local|privacy|lightweight|desktop|native|better|fast|minimal|beautiful|another|great|your|any|most|all|other)/i.test(n)) return;
+    if (/^(linux|windows|win|macos|mac|osx|android|ios|web|cli|terminal|gnome|kde|desktop)$/i.test(n)) return;   // "Linux alternative to X" is not an alternative to Linux
     const k = n.toLowerCase();
     if (/(alternative|apps?|software|tools?|clients?|services?|platforms?|solutions?|products?|ones?)$/.test(k) && !ALT_FIX[k]) return;
     out.set(k, ALT_FIX[k] || (n === n.toLowerCase() ? n.replace(/(^|[\s-])\w/g, (c) => c.toUpperCase()) : n));
